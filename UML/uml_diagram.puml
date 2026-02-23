@@ -1,0 +1,197 @@
+@startuml
+!theme plain
+
+' Основные классы MVC
+package "MVC Architecture" {
+    class Model {
+        -lines: List<MyString>
+        -filename: str
+        -modified: bool
+        +load_file(filename: str): bool
+        +save_file(filename: str): bool
+        +get_line(index: int): MyString
+        +get_line_count(): int
+        +insert_char(row: int, col: int, char: str): bool
+        +delete_char(row: int, col: int): bool
+        +find_text(text: str, start_row: int, start_col: int, forward: bool): Tuple[int, int]
+        +is_modified(): bool
+    }
+
+    class View {
+        -adapter: CursesAdapter
+        -scroll_row: int
+        -scroll_col: int
+        -line_numbers: bool
+        -base_renderer: PlainTextRenderer
+        -syntax_renderer: SyntaxHighlighterDecorator
+        +update(model: Model, cursor_row: int, cursor_col: int, mode: str, ...): void
+        +set_line_numbers(enabled: bool): void
+        +toggle_syntax_highlighting(): void
+        -_draw_lines(model: Model, height: int, width: int): void
+        -_draw_cursor(model: Model, cursor_row: int, cursor_col: int, ...): void
+        -_draw_status_line(...): void
+    }
+
+    class Controller {
+        -model: Model
+        -view: View
+        -mode: str
+        -cursor_row: int
+        -cursor_col: int
+        -command_invoker: CommandInvoker
+        -command_history_singleton: CommandHistorySingleton
+        +handle_key(key: str): bool
+        -_handle_navigation(key: str): bool
+        -_handle_insert(key: str): bool
+        -_handle_command(key: str): bool
+        -_execute_command(): bool
+    }
+}
+
+' Паттерн Адаптер
+package "Adapter Pattern" {
+    class CursesAdapter {
+        -stdscr: Window
+        -height: int
+        -width: int
+        +init(): bool
+        +deinit(): void
+        +clear(): void
+        +refresh(): void
+        +addstr(y: int, x: int, text: str, attr: int): void
+        +move(y: int, x: int): void
+        +getch(): int
+        +get_size(): Tuple[int, int]
+    }
+}
+
+' Паттерн Команда
+package "Command Pattern" {
+    abstract class Command {
+        +execute(): bool
+        +undo(): void
+    }
+
+    class ToggleLineNumbersCommand {
+        -view: View
+        -previous_state: bool
+        +execute(): bool
+        +undo(): void
+    }
+
+    class SaveFileCommand {
+        -model: Model
+        -filename: str
+        +execute(): bool
+        +undo(): void
+    }
+
+    class QuitCommand {
+        -model: Model
+        -force: bool
+        +execute(): bool
+        +undo(): void
+    }
+
+    class CommandInvoker {
+        -history: List<Command>
+        +execute_command(command: Command): bool
+        +undo_last(): void
+    }
+
+    Command <|-- ToggleLineNumbersCommand
+    Command <|-- SaveFileCommand
+    Command <|-- QuitCommand
+    CommandInvoker o-- Command
+}
+
+' Паттерн Декоратор
+package "Decorator Pattern" {
+    abstract class TextRenderer {
+        +render(text: str, row: int, col: int): Tuple[str, int]
+    }
+
+    class PlainTextRenderer {
+        +render(text: str, row: int, col: int): Tuple[str, int]
+    }
+
+    class SyntaxHighlighterDecorator {
+        -renderer: TextRenderer
+        -enabled: bool
+        +render(text: str, row: int, col: int): Tuple[str, int]
+        +enable(): void
+        +disable(): void
+        -_apply_syntax_highlighting(text: str, attr: int): Tuple[str, int]
+    }
+
+    TextRenderer <|-- PlainTextRenderer
+    TextRenderer <|-- SyntaxHighlighterDecorator
+    SyntaxHighlighterDecorator o-- TextRenderer
+}
+
+' Паттерн Одиночка
+package "Singleton Pattern" {
+    class CommandHistorySingleton {
+        -_instance: CommandHistorySingleton
+        -history: List[str]
+        -max_history_size: int
+        +__new__(cls): CommandHistorySingleton
+        +add_command(command: str): void
+        +get_history(limit: int): List[str]
+        +get_last(n: int): List[str]
+        +search(pattern: str): List[str]
+    }
+}
+
+' MyString класс
+package "MyString Wrapper" {
+    class MyString {
+        +append(text: str): void
+        +clear(): void
+        +find(needle: str, start: int): int
+        +insert(index: int, text: str): void
+        +erase(index: int, count: int): void
+        +c_str(): str
+    }
+}
+
+' Связи между классами
+Controller --> Model : uses
+Controller --> View : uses
+Controller --> CommandInvoker : uses
+Controller --> CommandHistorySingleton : uses
+View --> CursesAdapter : uses
+View --> SyntaxHighlighterDecorator : uses
+Model --> MyString : uses
+CommandInvoker --> Command : executes
+ToggleLineNumbersCommand --> View : modifies
+SaveFileCommand --> Model : uses
+QuitCommand --> Model : uses
+SyntaxHighlighterDecorator --> PlainTextRenderer : decorates
+
+note right of CommandHistorySingleton
+    Паттерн Одиночка:
+    Гарантирует единственный
+    экземпляр истории команд
+end note
+
+note right of SyntaxHighlighterDecorator
+    Паттерн Декоратор:
+    Добавляет подсветку синтаксиса
+    к базовому рендереру
+end note
+
+note right of CommandInvoker
+    Паттерн Команда:
+    Инкапсулирует команды
+    и поддерживает историю
+end note
+
+note right of CursesAdapter
+    Паттерн Адаптер:
+    Адаптирует библиотеку curses
+    для использования в проекте
+end note
+
+@enduml
+

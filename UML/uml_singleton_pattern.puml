@@ -1,0 +1,49 @@
+@startuml
+!theme plain
+
+title UML Диаграмма: Паттерн "Одиночка" (Доп. задание 4.3)
+
+package "Singleton Pattern" {
+    class CommandHistorySingleton {
+        -_instance: CommandHistorySingleton {static}
+        -history: List[str]
+        -max_history_size: int
+        -_initialized: bool
+        +__new__(cls): CommandHistorySingleton {static}
+        +__init__(): void
+        +add_command(command: str): void
+        +get_history(limit: int): List[str]
+        +get_last(n: int): List[str]
+        +search(pattern: str): List[str]
+        +clear(): void
+    }
+}
+
+class Controller {
+    -command_history_singleton: CommandHistorySingleton
+    +_execute_command(): bool
+    +_handle_command(key: str): bool
+}
+
+Controller --> CommandHistorySingleton : uses
+
+note right of CommandHistorySingleton
+    Паттерн Одиночка:
+    Гарантирует единственный экземпляр
+    истории команд во всём приложении
+    
+    Используется для хранения истории команд
+    (дополнительный набор команд 3)
+    
+    Метод __new__ контролирует создание
+    единственного экземпляра
+end note
+
+note bottom of Controller
+    Controller использует CommandHistorySingleton
+    для добавления команд в историю и
+    навигации по истории (стрелки вверх/вниз)
+end note
+
+@enduml
+

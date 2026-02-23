@@ -1,0 +1,61 @@
+@startuml
+!theme plain
+
+title UML Диаграмма: Паттерн "Декоратор" (Доп. задание 4.2)
+
+package "Decorator Pattern" {
+    abstract class TextRenderer {
+        +render(text: str, row: int, col: int): Tuple[str, int]
+    }
+    
+    class PlainTextRenderer {
+        +render(text: str, row: int, col: int): Tuple[str, int]
+    }
+    
+    class SyntaxHighlighterDecorator {
+        -renderer: TextRenderer
+        -enabled: bool
+        +render(text: str, row: int, col: int): Tuple[str, int]
+        +enable(): void
+        +disable(): void
+        -_apply_syntax_highlighting(text: str, attr: int): Tuple[str, int]
+    }
+    
+    TextRenderer <|-- PlainTextRenderer
+    TextRenderer <|-- SyntaxHighlighterDecorator
+    SyntaxHighlighterDecorator o-- TextRenderer : "декорирует"
+}
+
+class View {
+    -base_renderer: PlainTextRenderer
+    -syntax_renderer: SyntaxHighlighterDecorator
+    -syntax_highlighting_enabled: bool
+    +toggle_syntax_highlighting(): void
+    -_render_text_with_syntax(text: str, row: int, col: int): Tuple[str, int]
+}
+
+class Controller {
+    +_execute_command(): bool
+}
+
+View --> PlainTextRenderer : uses
+View --> SyntaxHighlighterDecorator : uses
+SyntaxHighlighterDecorator --> PlainTextRenderer : decorates
+Controller --> View : "вызывает toggle_syntax_highlighting()"
+
+note right of SyntaxHighlighterDecorator
+    Декоратор для подсветки синтаксиса
+    (дополнительный набор команд 2)
+    
+    Динамически добавляет функциональность
+    подсветки к базовому рендереру
+end note
+
+note right of PlainTextRenderer
+    Базовый рендерер для обычного текста
+end note
+
+@enduml
+
+
+

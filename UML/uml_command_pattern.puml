@@ -1,0 +1,81 @@
+@startuml
+!theme plain
+
+title UML Диаграмма: Паттерн "Команда" (Доп. задание 4.1)
+
+package "Command Pattern" {
+    abstract class Command {
+        +execute(): bool
+        +undo(): void
+    }
+    
+    class ToggleLineNumbersCommand {
+        -view: View
+        -previous_state: bool
+        +execute(): bool
+        +undo(): void
+    }
+    
+    class SaveFileCommand {
+        -model: Model
+        -filename: str
+        +execute(): bool
+        +undo(): void
+    }
+    
+    class QuitCommand {
+        -model: Model
+        -force: bool
+        +execute(): bool
+        +undo(): void
+    }
+    
+    class CommandInvoker {
+        -history: List<Command>
+        +execute_command(command: Command): bool
+        +undo_last(): void
+    }
+    
+    Command <|-- ToggleLineNumbersCommand
+    Command <|-- SaveFileCommand
+    Command <|-- QuitCommand
+    CommandInvoker o-- Command : "выполняет"
+}
+
+class Controller {
+    -command_invoker: CommandInvoker
+    +_execute_command(): bool
+}
+
+class View {
+    -line_numbers: bool
+    +set_line_numbers(enabled: bool): void
+}
+
+class Model {
+    +save_file(filename: str): bool
+    +is_modified(): bool
+}
+
+Controller --> CommandInvoker : uses
+CommandInvoker --> Command : executes
+ToggleLineNumbersCommand --> View : modifies
+SaveFileCommand --> Model : uses
+QuitCommand --> Model : uses
+Controller --> View : "создаёт команды"
+Controller --> Model : "создаёт команды"
+
+note right of CommandInvoker
+    Инкапсулирует выполнение команд
+    и поддерживает историю для отмены
+end note
+
+note right of ToggleLineNumbersCommand
+    Команда нумерации строк
+    (дополнительный набор команд 1)
+end note
+
+@enduml
+
+
+

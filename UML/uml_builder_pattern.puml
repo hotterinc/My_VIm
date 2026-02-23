@@ -1,0 +1,110 @@
+@startuml
+!theme plain
+
+' Паттерн Строитель для MVC-фреймворка
+package "Builder Pattern" {
+    class MVCApplicationBuilder {
+        -_adapter: CursesAdapter
+        -_model: Model
+        -_view: View
+        -_controller: Controller
+        -_key_to_string: Callable
+        +set_adapter(adapter: CursesAdapter): MVCApplicationBuilder
+        +set_model(model: Model): MVCApplicationBuilder
+        +set_view(view: View): MVCApplicationBuilder
+        +set_controller(controller: Controller): MVCApplicationBuilder
+        +set_key_to_string(key_to_string: Callable): MVCApplicationBuilder
+        +build(): MVCApplication
+    }
+    
+    class MVCApplication {
+        -model: Model
+        -view: View
+        -controller: Controller
+        -adapter: CursesAdapter
+        -running: bool
+        +run(key_to_string: Callable): void
+        +stop(): void
+    }
+}
+
+' Абстрактные классы MVC
+package "MVC Framework" {
+    abstract class Model {
+        +get_state(): dict
+    }
+    
+    abstract class View {
+        -adapter: CursesAdapter
+        +update(model: Model, *args, **kwargs): void
+    }
+    
+    abstract class Controller {
+        -model: Model
+        -view: View
+        +handle_key(key: str): bool
+        +get_state(): dict
+    }
+}
+
+' Пример использования: Калькулятор
+package "Demo Application" {
+    class CalculatorModel {
+        -value: float
+        -display: str
+        -operator: str
+        -operand: float
+        -waiting_for_operand: bool
+        +input_digit(digit: str): void
+        +input_operator(op: str): void
+        +calculate(): void
+        +clear(): void
+        +get_state(): dict
+    }
+    
+    class CalculatorView {
+        +update(model: Model, display: str, operator: str, **kwargs): void
+    }
+    
+    class CalculatorController {
+        +handle_key(key: str): bool
+        +get_state(): dict
+    }
+}
+
+' Связи
+MVCApplicationBuilder ..> MVCApplication : создаёт
+MVCApplicationBuilder --> Model : использует
+MVCApplicationBuilder --> View : использует
+MVCApplicationBuilder --> Controller : использует
+MVCApplicationBuilder --> CursesAdapter : использует
+
+MVCApplication --> Model : содержит
+MVCApplication --> View : содержит
+MVCApplication --> Controller : содержит
+MVCApplication --> CursesAdapter : содержит
+
+Model <|-- CalculatorModel
+View <|-- CalculatorView
+Controller <|-- CalculatorController
+
+CalculatorController --> CalculatorModel : управляет
+CalculatorController --> CalculatorView : управляет
+CalculatorView --> CalculatorModel : отображает
+
+note right of MVCApplicationBuilder
+  Паттерн "Строитель" позволяет
+  пошагово создавать сложные объекты.
+  Каждый метод возвращает self,
+  что позволяет использовать цепочку вызовов.
+end note
+
+note right of MVCApplication
+  Финальный объект приложения,
+  созданный строителем.
+  Инкапсулирует все компоненты MVC
+  и главный цикл приложения.
+end note
+
+@enduml
+
